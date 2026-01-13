@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>籽旭烧烤部 - 开业盛典</title>
+    <style>
+        /* --- 全局样式 --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at center, #ff4d4d 0%, #b31217 100%);
+            font-family: "Microsoft YaHei", sans-serif;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* --- 动态背景点缀 --- */
+        body::before {
+            content: "★"; position: fixed; top: 10%; left: 5%; font-size: 30px; color: #ffd700; opacity: 0.3; animation: float 3s infinite alternate;
+        }
+        body::after {
+            content: "★"; position: fixed; top: 20%; right: 8%; font-size: 20px; color: #ffd700; opacity: 0.3; animation: float 4s infinite alternate-reverse;
+        }
+        @keyframes float { from { transform: translateY(0); } to { transform: translateY(20px); } }
+
+        /* --- 头部设计 --- */
+        header {
+            text-align: center;
+            padding: 20px 0;
+            z-index: 2;
+        }
+        .shop-name {
+            font-size: 3rem;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6), 3px 3px 0px #800000;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+        .promo-tags {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .tag {
+            background: #ffd700;
+            color: #b31217;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 2px 2px 0px #fff;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .main-title {
+            font-size: 1.4rem;
+            background: linear-gradient(to bottom, #fff6a1, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 5px;
+        }
+
+        /* --- 音乐控制按钮 --- */
+        .music-ctrl {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            width: 35px;
+            height: 35px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 100;
+            border: 1px solid #fff;
+        }
+        .music-ctrl.playing { animation: rotate 3s linear infinite; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* --- 转盘装饰 --- */
+        .wheel-outer {
+            position: relative;
+            padding: 15px;
+            background: #ffd700;
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(0,0,0,0.4);
+            margin-top: 10px;
+        }
+        /* 跑马灯点点 */
+        .dots {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0; left: 0;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .dot {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 50%;
+            left: 50%;
+            transform-origin: 0 185px; /* 半径调节 */
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 340px;
+            height: 340px;
+            border-radius: 50%;
+            background: #fff;
+            overflow: hidden;
+            border: 5px solid #800000;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .pointer {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px; height: 70px;
+            background: #d9363e;
+            border: 4px solid #ffd700;
+            border-radius: 50%;
+            z-index: 10;
+            cursor: pointer;
+            color: #ffd700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .pointer::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            border-width: 0 12px 25px;
+            border-style: solid;
+            border-color: transparent transparent #ffd700;
+        }
+
+        /* --- 弹窗 --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #fff;
+            width: 85%;
+            max-width: 320px;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border-top: 8px solid #ffd700;
+        }
+        .prize-name { font-size: 1.8rem; color: #d9363e; font-weight: bold; margin: 15px 0; }
+        .close-btn {
+            background: #d9363e; color: #fff; border: none; padding: 12px 40px; border-radius: 30px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="https://actions.google.com/sounds/v1/cartoon/clown_horn.ogg" type="audio/ogg">
+    </audio>
+
+    <div class="music-ctrl" id="musicBtn">🎵</div>
+
+    <header>
+        <div class="shop-name">籽旭烧烤部</div>
+        <div class="promo-tags">
+            <span class="tag">开业大酬宾</span>
+            <span class="tag">进店有礼</span>
+            <span class="tag">开业特惠</span>
+        </div>
+        <div class="main-title">幸运大转盘 100%中奖</div>
+    </header>
+
+    <div class="wheel-outer">
+        <div class="dots" id="dotsContainer"></div>
+        <div class="wheel-container">
+            <canvas id="wheelCanvas" width="600" height="600"></canvas>
+            <div class="pointer" id="spinBtn">点击<br>抽奖</div>
+        </div>
+    </div>
+
+    <div style="margin-top: 25px; text-align: center; opacity: 0.9;">
+        <p style="color: #ffd700; font-weight: bold;">—— 烧烤配酒，越喝越有 ——</p>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <h2 style="color: #333;">🎊 鸿运当头 🎊</h2>
+            <p style="color: #666; margin-top: 10px;">恭喜籽旭烧烤部的贵客抽中：</p>
+            <div class="prize-name" id="prizeText">奖品加载中</div>
+            <p style="font-size: 0.8rem; color: #999; margin-bottom: 20px;">请向收银台出示此页面</p>
+            <button class="close-btn" onclick="closeModal()">领取好运</button>
+        </div>
+    </div>
+
+    <script>
+        // 奖品配置
+        const prizes = [
+            { name: "全单免单", color: "#d9363e", text: "#fff", prob: 1 },
+            { name: "100元代金券", color: "#ffffff", text: "#d9363e", prob: 5 },
+            { name: "50元代金券", color: "#d9363e", text: "#fff", prob: 10 },
+            { name: "羊肉串10串", color: "#ffffff", text: "#d9363e", prob: 15 },
+            { name: "啤酒2瓶", color: "#d9363e", text: "#fff", prob: 20 },
+            { name: "清爽拍黄瓜", color: "#ffffff", text: "#d9363e", prob: 20 },
+            { name: "8.8折优惠", color: "#d9363e", text: "#fff", prob: 25 },
+            { name: "精品围裙", color: "#ffffff", text: "#d9363e", prob: 4 }
+        ];
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const musicBtn = document.getElementById('musicBtn');
+        const bgMusic = document.getElementById('bgMusic');
+        let isSpinning = false;
+        let currentRotation = 0;
+
+        // 生成跑马灯点点
+        const dotsContainer = document.getElementById('dotsContainer');
+        for (let i = 0; i < 24; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            dot.style.transform = `translateX(-50%) rotate(${i * 15}deg)`;
+            dot.style.backgroundColor = i % 2 === 0 ? '#fff' : '#ff7b00';
+            dotsContainer.appendChild(dot);
+        }
+
+        // 绘制转盘
+        function draw() {
+            const num = prizes.length;
+            const arc = Math.PI * 2 / num;
+            prizes.forEach((p, i) => {
+                const angle = i * arc;
+                ctx.beginPath();
+                ctx.fillStyle = p.color;
+                ctx.moveTo(300, 300);
+                ctx.arc(300, 300, 300, angle, angle + arc);
+                ctx.fill();
+                ctx.save();
+                ctx.translate(300, 300);
+                ctx.rotate(angle + arc/2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = p.text;
+                ctx.font = "bold 32px Arial";
+                ctx.fillText(p.name, 270, 10);
+                ctx.restore();
+            });
+        }
+
+        // 音乐控制
+        musicBtn.onclick = () => {
+            if (bgMusic.paused) {
+                bgMusic.play();
+                musicBtn.classList.add('playing');
+            } else {
+                bgMusic.pause();
+                musicBtn.classList.remove('playing');
+            }
+        };
+
+        // 抽奖逻辑
+        spinBtn.onclick = () => {
+            if (isSpinning) return;
+            
+            // 第一次点击尝试播放音乐（浏览器安全要求）
+            if (bgMusic.paused) {
+                bgMusic.play().then(() => musicBtn.classList.add('playing')).catch(()=>{});
+            }
+
+            isSpinning = true;
+            const totalProb = prizes.reduce((s, p) => s + p.prob, 0);
+            let rand = Math.random() * totalProb;
+            let winIdx = 0;
+            for(let i=0; i<prizes.length; i++){
+                rand -= prizes[i].prob;
+                if(rand <= 0) { winIdx = i; break; }
+            }
+
+            const deg = (360 - winIdx * (360/prizes.length)) - (360/prizes.length/2) + 270;
+            const finalDeg = currentRotation + 1800 + (deg - currentRotation % 360);
+            
+            canvas.style.transform = `rotate(${finalDeg}deg)`;
+            currentRotation = finalDeg;
+
+            setTimeout(() => {
+                isSpinning = false;
+                document.getElementById('prizeText').innerText = prizes[winIdx].name;
+                document.getElementById('resultModal').style.display = 'flex';
+            }, 4000);
+        };
+
+        function closeModal() { document.getElementById('resultModal').style.display = 'none'; }
+
+        draw();
+    </script>
+</body>
+</html>
